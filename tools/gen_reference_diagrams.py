@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# generator for the Reference diagrams (50 .. 55) and the problem page (56 .. 59); writes drawio/*.drawio
+# generator for the Reference diagrams (50 .. 55), the problem page (56 .. 59) and the life of the entities (60); writes drawio/*.drawio
 # run: python tools/gen_reference_diagrams.py, then powershell -File export_drawio.ps1
 # (or open a file in draw.io and edit it by hand: the .drawio file is the source)
 import os
@@ -530,7 +530,218 @@ def chores_checklist():
     d.save(860, 330)
 
 
+# ---------------------------------------------------------------- 60 life of the entities
+
+SAND = 'fillColor=#efe4d0;strokeColor=#a58e60;'
+LIFE = '#aab3bf'
+
+
+def entity_lifecycle():
+    """the summary of the language: the life of each entity on the timeline of versions.
+    C, U and D come from galimatron/translator_library/state/wizard/command.hpp (entities_t and commands_t)"""
+    d = Doc('60_entity_lifecycle')
+    col0, colw, ncol = 230, 120, 6
+    badgex = 985
+
+    def cx(i):
+        return col0 + i * colw + colw // 2
+
+    arrow_x = col0 + (ncol - 1) * colw + 112
+    mark_style = ('ellipse;whiteSpace=wrap;html=1;aspect=fixed;fontStyle=1;fontSize=10;'
+                  'spacing=0;spacingTop=-1;')
+    mark_colors = {
+        'C': 'fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#2e6b2e;',
+        'U': 'fillColor=#ffe6cc;strokeColor=#d79b00;fontColor=#8a5a00;',
+        'D': 'fillColor=#f8cecc;strokeColor=#b85450;fontColor=#8c2b27;',
+        '0': 'fillColor=#f2f2f2;strokeColor=#bbbbbb;fontColor=#bbbbbb;',
+    }
+
+    def mark(kind, x, y, size=20, text=None):
+        """a mark centered on x, y"""
+        style = mark_style + mark_colors[kind] + ('fontSize=%d;' % (10 if size >= 20 else 8))
+        d.v(x - size // 2, y - size // 2, size, size, text or kind.replace('0', 'D'), style)
+
+    def lifeline(cy, i_from, i_to, arrow=False):
+        x1 = cx(i_from)
+        x2 = arrow_x if arrow else cx(i_to)
+        d.v(x1, cy - 3, x2 - x1, 6, '', 'rounded=1;html=1;arcSize=50;strokeColor=none;fillColor=%s;' % LIFE)
+        if arrow:
+            d.v(x2 - 2, cy - 8, 12, 16, '', 'triangle;html=1;strokeColor=none;fillColor=%s;' % LIFE)
+
+    def absent(cy, i_from, i_to, arrow=False, kept=False):
+        x1 = cx(i_from)
+        x2 = arrow_x if arrow else cx(i_to)
+        d.line((x1, cy), (x2, cy), 'endArrow=none;html=1;edgeStyle=none;dashed=1;dashPattern=3 4;'
+               'strokeColor=#aaaaaa;strokeWidth=3;')
+
+    def caption(x, y, text, w=110):
+        d.v(x - w // 2, y, w, 16, text, TXT + MONO + 'align=center;fontSize=10;fontColor=#666666;')
+
+    def lock(x, y):
+        d.v(x - 5, y - 11, 10, 11, '', 'ellipse;html=1;fillColor=none;strokeColor=#6c8ebf;strokeWidth=2;')
+        d.v(x - 8, y - 5, 16, 12, '', 'rounded=1;html=1;arcSize=20;fillColor=#6c8ebf;strokeColor=#456b9e;')
+
+    # ---- the rows and their strips
+    root_y, apple_y, pear_y = 98, 158, 218
+    ver_y, col_y = 305, 372
+    tag_y, label_y, order_y = 440, 500, 560
+    strips = [(root_y - 28, 56), (apple_y - 30, 120), (ver_y - 34, 140), (tag_y - 28, 56),
+              (label_y - 28, 56), (order_y - 28, 56)]
+    for top, h in strips:
+        d.v(10, top, 1100, h, '', 'rounded=1;html=1;strokeColor=none;fillColor=#f6f6f6;arcSize=8;')
+
+    # ---- the time axis: the version numbers
+    d.line((col0 - 20, 28), (arrow_x + 8, 28), 'endArrow=classic;html=1;edgeStyle=none;strokeColor=#555555;strokeWidth=2;')
+    for i in range(ncol):
+        d.line((cx(i), 44), (cx(i), order_y + 30), 'endArrow=none;html=1;edgeStyle=none;dashed=1;'
+               'dashPattern=2 6;strokeColor=#d4d4d4;strokeWidth=1;')
+    for i in range(ncol):
+        d.v(cx(i) - 14, 14, 28, 28, str(i),
+            'ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#404040;strokeColor=none;fontColor=#ffffff;'
+            'fontStyle=1;fontSize=13;')
+    # the name of the axis is a dark pill, like the circles, and it touches the axis line
+    d.v(col0 - 100, 14, 92, 28, 'versions',
+        'rounded=1;whiteSpace=wrap;html=1;arcSize=50;fillColor=#404040;strokeColor=none;fontColor=#ffffff;'
+        'fontStyle=1;fontSize=12;')
+    # the "how often" column is not part of the timeline: a divider, and a header below the axis
+    d.line((badgex - 10, 10), (badgex - 10, order_y + 30), 'endArrow=none;html=1;edgeStyle=none;'
+           'strokeColor=#bbbbbb;strokeWidth=2;')
+    d.v(badgex, 44, 120, 22, 'how often', TXT + 'align=left;fontSize=12;fontStyle=1;fontColor=#555555;')
+
+    def chip(y, text, color):
+        d.v(16, y - 14, 112, 28, text, BOX + color + 'fontSize=12;fontStyle=1;')
+
+    def inst(y, text):
+        d.v(134, y - 13, 86, 26, text, BOX + MONO + 'fillColor=#ffffff;strokeColor=#808080;strokeWidth=1.5;'
+            'arcSize=30;fontSize=13;fontStyle=1;fontColor=#202020;')
+
+    def badge(y, c, u, dd):
+        for k, (kind, val) in enumerate((('C', c), ('U', u), ('D', dd))):
+            x = badgex + 10 + k * 40
+            mark('0' if (kind == 'D' and val == '0') else kind, x, y, 18, kind)
+            d.v(x + 11, y - 10, 18, 20, val, TXT + 'align=left;fontSize=12;fontStyle=1;'
+                + ('fontColor=#bbbbbb;' if val == '0' else 'fontColor=#404040;'))
+
+    # ---- root aggregate: lives for ever, changes with every version
+    chip(root_y, 'root aggregate', PUR)
+    lifeline(root_y, 0, 0, arrow=True)
+    mark('C', cx(0), root_y)
+    for i in range(1, ncol):
+        mark('U', cx(i), root_y)
+    badge(root_y, '1', 'n', '0')
+
+    # ---- aggregates
+    chip((apple_y + pear_y) // 2, 'aggregate', BLUE)
+    inst(apple_y, 'apple')
+    lifeline(apple_y, 0, 3)
+    absent(apple_y, 3, 0, arrow=True)
+    d.v(cx(4) - 40, apple_y - 22, 80, 16, 'file stays', TXT + 'align=center;fontSize=10;fontColor=#888888;')
+    mark('C', cx(0), apple_y)
+    mark('U', cx(1), apple_y)
+    mark('U', cx(2), apple_y)
+    mark('D', cx(3), apple_y)
+    caption(cx(3), apple_y - 28, 'delete;')
+    inst(pear_y, 'pear')
+    lifeline(pear_y, 2, 0, arrow=True)
+    mark('C', cx(2), pear_y)
+    for i in (3, 4, 5):
+        mark('U', cx(i), pear_y)
+    badge((apple_y + pear_y) // 2, 'n', 'n', 'n')
+
+    # ---- versions: every version has its own short life
+    chip(ver_y, 'version', YEL)
+    states = ['closed', 'closed', 'closed', 'closed', 'open', 'open']
+    for i, st in enumerate(states):
+        x = cx(i) - 46
+        if st == 'closed':
+            d.v(x, ver_y - 24, 92, 48, '', BOX + 'fillColor=#dae8fc;strokeColor=#6c8ebf;arcSize=14;')
+            lock(cx(i), ver_y + 4)
+            mark('U', x + 92, ver_y - 24, 18)
+        else:
+            d.v(x, ver_y - 24, 92, 48, '', BOX + 'fillColor=#ffffff;strokeColor=#82b366;strokeWidth=2;arcSize=14;')
+        mark('C', x, ver_y - 24, 18)
+    # after a collapse of 0..2
+    d.v(16, col_y - 14, 106, 28, 'after collapse', TXT + 'align=left;fontSize=11;fontColor=#555555;')
+    caption(cx(0) - 6, col_y + 16, 'collapse 0-2', 130)
+    for i in range(ncol):
+        x = cx(i) - 46
+        if i <= 2:
+            d.v(x, col_y - 14, 92, 28, '', BOX + 'fillColor=#eeeeee;strokeColor=#aaaaaa;dashed=1;arcSize=14;')
+            d.line((x + 30, col_y - 6), (x + 62, col_y + 6), 'endArrow=none;html=1;edgeStyle=none;strokeColor=#b85450;strokeWidth=2;')
+            d.line((x + 30, col_y + 6), (x + 62, col_y - 6), 'endArrow=none;html=1;edgeStyle=none;strokeColor=#b85450;strokeWidth=2;')
+            mark('D', x + 92, col_y - 14, 18)
+        elif states[i] == 'closed':
+            d.v(x, col_y - 14, 92, 28, '', BOX + 'fillColor=#dae8fc;strokeColor=#6c8ebf;arcSize=14;')
+            lock(cx(i), col_y + 6)
+        else:
+            d.v(x, col_y - 14, 92, 28, '', BOX + 'fillColor=#ffffff;strokeColor=#82b366;strokeWidth=2;arcSize=14;')
+    d.line((cx(2) + 46, col_y), (cx(3) - 46, col_y), 'endArrow=classic;html=1;edgeStyle=none;strokeColor=#555555;strokeWidth=2;')
+    d.v(cx(3) - 46, col_y + 18, 92, 18, 'before 3', BOX + YEL + 'fontSize=10;' + MONO)
+    for i in range(3):
+        d.line((cx(i), ver_y + 24), (cx(i), col_y - 16), 'endArrow=classic;html=1;edgeStyle=none;dashed=1;'
+               'strokeColor=#999999;strokeWidth=1.5;')
+    badge(ver_y, 'n', 'n', 'n')
+
+    # ---- tag: comes, changes, goes, may come back
+    chip(tag_y, 'tag', TEAL)
+    inst(tag_y, 'price')
+    lifeline(tag_y, 0, 2)
+    absent(tag_y, 2, 4)
+    lifeline(tag_y, 4, 0, arrow=True)
+    mark('C', cx(0), tag_y)
+    mark('U', cx(1), tag_y)
+    mark('D', cx(2), tag_y)
+    mark('C', cx(4), tag_y)
+    caption(cx(2), tag_y - 28, 'delete price;')
+    badge(tag_y, 'n', 'n', 'n')
+
+    # ---- label: never deleted
+    chip(label_y, 'label', SAND)
+    inst(label_y, 'field')
+    lifeline(label_y, 1, 0, arrow=True)
+    mark('C', cx(1), label_y)
+    mark('U', cx(3), label_y)
+    badge(label_y, 'n', 'n', '0')
+
+    # ---- ordering: never deleted
+    chip(order_y, 'ordering', GRY)
+    inst(order_y, 'precedes')
+    lifeline(order_y, 0, 0, arrow=True)
+    mark('C', cx(0), order_y)
+    mark('U', cx(4), order_y)
+    badge(order_y, 'n', 'n', '0')
+
+    # ---- the key
+    ky = 625
+    x = 20
+    for kind, text in (('C', 'created'), ('U', 'updated'), ('D', 'deleted')):
+        mark(kind, x + 10, ky + 12)
+        d.v(x + 26, ky + 2, 70, 20, text, TXT + 'align=left;fontSize=11;')
+        x += 100
+    d.v(x, ky + 9, 46, 6, '', 'rounded=1;html=1;arcSize=50;strokeColor=none;fillColor=%s;' % LIFE)
+    d.v(x + 54, ky + 2, 60, 20, 'exists', TXT + 'align=left;fontSize=11;')
+    x += 120
+    d.line((x, ky + 12), (x + 46, ky + 12), 'endArrow=none;html=1;edgeStyle=none;dashed=1;dashPattern=3 4;'
+           'strokeColor=#aaaaaa;strokeWidth=3;')
+    d.v(x + 54, ky + 2, 110, 20, 'absent now', TXT + 'align=left;fontSize=11;')
+    x += 150
+    d.v(x, ky, 40, 24, '', BOX + 'fillColor=#ffffff;strokeColor=#82b366;strokeWidth=2;arcSize=14;')
+    d.v(x + 48, ky + 2, 90, 20, 'open version', TXT + 'align=left;fontSize=11;')
+    x += 150
+    d.v(x, ky, 40, 24, '', BOX + 'fillColor=#dae8fc;strokeColor=#6c8ebf;arcSize=14;')
+    lock(x + 20, ky + 17)
+    d.v(x + 48, ky + 2, 120, 20, 'closed by a hash', TXT + 'align=left;fontSize=11;')
+    x += 170
+    d.v(x, ky, 40, 24, '', BOX + 'fillColor=#eeeeee;strokeColor=#aaaaaa;dashed=1;arcSize=14;')
+    d.v(x + 48, ky + 2, 120, 20, 'collapsed', TXT + 'align=left;fontSize=11;')
+    d.v(20, ky + 40, 1060, 20,
+        'No red D on a lifeline means: never deleted. A closed version can be collapsed, never deleted one by one.',
+        TXT + 'align=left;fontSize=11;fontColor=#666666;')
+    d.save(1120, ky + 74)
+
+
 if __name__ == '__main__':
+    entity_lifecycle()
     versions_side_by_side()
     one_fact_many_places()
     published_stays_closed()

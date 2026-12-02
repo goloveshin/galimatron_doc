@@ -29,7 +29,9 @@ GaL is a very simple, declarative language that looks like JSON, with a small se
 
 ## What you can do with an entity
 
-Every entity has a life: it is created, it changes, it may be deleted. GaL keeps this small and clear.
+Every entity has a life: it is created, it changes, it may be deleted. GaL keeps this small and clear. The picture shows all of them on one timeline of versions. A green **C** is a creation, an orange **U** an update, a red **D** a delete. The three marks at the right say how often it can happen: the root is created once and never deleted, and a label or an ordering is never deleted.
+
+![The life of the entities](images/60_entity_lifecycle.svg)
 
 | Entity | Create | Update | Delete |
 |---|---|---|---|
